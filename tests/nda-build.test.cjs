@@ -332,12 +332,23 @@ test('NDA pause preserves today room, waitlist, and downtown routing', () => {
   assert.deepEqual(handled, ['room', 'waitlist', 'downtown']);
 });
 
-test('NDA pause preserves separate future echo and AUS forwarding', () => {
-  const f = routingFixture(); const forwarded = [];
-  f.context.handleEchoOrAUS = (_, name) => forwarded.push(name);
-  f.context.handleAppointment('appointment_created', { type_id: 30 }, false);
-  f.context.handleAppointment('appointment_updated', { type_id: 29 }, false);
-  assert.deepEqual(forwarded, ['Echos', 'AUS']);
+test('echo and AUS webhooks skip external forwarding and keep same-day room routing', () => {
+  const f = routingFixture(); const rooms = [];
+  f.context.PropertiesService = {
+    getScriptProperties: () => ({ getProperty: () => 'https://tracker.invalid' }),
+  };
+  f.context.observeExternalCall = (_, call) => call();
+  f.context.UrlFetchApp = { fetch() { throw Error('Unexpected tracker request'); } };
+  f.context.moveToRoom = appt => rooms.push(appt.type_id);
+  for (const type of [30, 29, 91]) {
+    const appt = {
+      type_id: type, active: true, status_id: 18, resources: [{ id: 60 }],
+      description: 'Synthetic procedure',
+    };
+    f.context.handleAppointment('appointment_created', { ...appt }, false);
+    f.context.handleAppointment('appointment_updated', { ...appt }, true);
+  }
+  assert.deepEqual(rooms, [30, 29, 91]);
 });
 
 test('animal cursor pages retain filters, are paced, and reject invalid continuations', () => {

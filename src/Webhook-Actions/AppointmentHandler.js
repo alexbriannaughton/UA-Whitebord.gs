@@ -1,13 +1,4 @@
 function handleAppointment(webhookType, appointment, isToday) {
-    // first, send to aus/echo tracker sheet/script if its an echo or aus
-    if (ECHO_APPT_CATEGORY.ezyVetTypeIds.includes(appointment.type_id)) {
-        handleEchoOrAUS(appointment, 'Echos');
-    }
-    else if (AUS_APPT_CATEGORY.ezyVetTypeIds.includes(appointment.type_id)) {
-        handleEchoOrAUS(appointment, 'AUS');
-    }
-
-    // below here is for this sheet
     if (UNHANDLED_APPT_TYPE_IDS.includes(appointment.type_id)) return;
 
     // NDA webhook updates are paused: unresolved patient names can trigger
@@ -63,22 +54,6 @@ function handleAppointment(webhookType, appointment, isToday) {
 
     return;
 
-}
-
-function handleEchoOrAUS(appointment, sheetName) {
-    const url = PropertiesService.getScriptProperties().getProperty('echo_and_ultrasound_tracker_app_url');
-    const data = { appointment, sheetName };
-    const options = {
-        muteHttpExceptions: true,
-        method: 'POST',
-        contentType: 'application/json',
-        payload: JSON.stringify(data)
-    };
-    observeExternalCall(
-        'echo_ultrasound_tracker',
-        () => UrlFetchApp.fetch(url, options),
-    );
-    return;
 }
 
 function handleDTAppointment(appointment, uaLoc, locationToRoomCoordsMap) {

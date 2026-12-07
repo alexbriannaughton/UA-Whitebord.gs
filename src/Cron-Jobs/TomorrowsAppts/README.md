@@ -2,10 +2,10 @@
 
 Automatic NDA appointment webhook updates are paused after the November 13,
 2026 API burst and lock-contention incident. `handleAppointment` skips future
-appointments after the separate echo/AUS forwarding step. Today's room and
-waitlist routing remains active. The nightly/manual builders and NDA helpers
-are intentionally retained; the pause does not disable the installed overnight
-trigger. Repair placeholder handling and remove provider reads from the NDA
+appointments. Today's room and waitlist routing remains active. The
+nightly/manual builders and NDA helpers are intentionally retained; the pause
+does not disable the installed overnight trigger. Repair placeholder handling
+and remove provider reads from the NDA
 write lock before restoring webhook routing and validating under degraded data.
 
 The user has also requested parking the overnight builder. Remove the owner's
