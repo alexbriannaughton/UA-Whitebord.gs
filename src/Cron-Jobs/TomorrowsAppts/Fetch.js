@@ -69,8 +69,8 @@ function ndaReadAll(url) {
   return items;
 }
 
-// DEV keeps the existing animal v1.1 migration. Read each cursor page through
-// the NDA pacing/cache boundary, retaining the original filters on every page.
+// Keep each animal v1.1 cursor page inside the NDA pacing/cache boundary,
+// retaining the original filters on every page.
 function ndaReadAnimalPages(url) {
   const items = [];
   const cursors = new Set();

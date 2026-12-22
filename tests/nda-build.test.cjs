@@ -216,6 +216,16 @@ test('bulk medication lookup deduplicates patients and skips empty prescription-
   assert.ok(appts.every(a => a.ndaMedicationReady));
 });
 
+test('empty animal and contact-ID sets make no NDA reads', () => {
+  const f = fixture();
+  const session = f.context.startNdaReadSession();
+  for (const key of ['id', 'contact_id']) {
+    assert.equal(f.context.ndaFetchByIds('animal', key, []).length, 0);
+  }
+  assert.equal(f.calls.length, 0);
+  assert.equal(session.requests, 0);
+});
+
 test('only a failed GET is retried; successful ID chunks are reused and paced', () => {
   let tries = 0;
   const f = fixture({ reply: r => { if (r.endpoint === 'animal' && r.ids.includes(51) && tries++ === 0) throw Error('Address unavailable'); return r.normal; } });
@@ -283,8 +293,65 @@ test('failed other-pet history never marks an unverified client as first-time', 
   assert.equal(f.rows('WC')[0][4], 'Unavailable - see chart');
 });
 
+function routingFixture() {
+  const f = fixture();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/Webhook-Actions/AppointmentHandler.js'), 'utf8'), f.context);
+  f.context.checkIfIsOnNextDayOfAppts = () => { throw Error('Paused NDA routing must not inspect next-day state'); };
+  f.context.handleNextDayAppt = () => { throw Error('Paused NDA routing must not acquire locks or fetch data'); };
+  f.context.whichLocation = () => 'White Center';
+  return f;
+}
 
-test('DEV animal cursor pages retain filters, are paced, and reject invalid continuations', () => {
+test('paused NDA routing ignores future appointment creates, updates, and cancellations without API or sheet work', () => {
+  const f = routingFixture();
+  const baseline = JSON.stringify(f.sheet.rows);
+  for (const event of ['appointment_created', 'appointment_updated']) {
+    for (const type of [19, 79, 85, 115]) {
+      for (const active of [true, false]) {
+        f.context.handleAppointment(event, { type_id: type, active, resources: [{ id: 60 }] }, false);
+      }
+    }
+  }
+  assert.equal(f.calls.length, 0); assert.equal(f.releases, 0);
+  assert.equal(JSON.stringify(f.sheet.rows), baseline);
+});
+
+test('NDA pause preserves today room, waitlist, and downtown routing', () => {
+  const f = routingFixture(); const handled = [];
+  f.context.moveToRoom = () => handled.push('room');
+  f.context.addToWaitlist = () => handled.push('waitlist');
+  f.context.handleDTAppointment = () => handled.push('downtown');
+  for (const name of ['okToCheckOut', 'addTextedTimestampOnWaitlist', 'handleReadyStatus', 'addTechAppt', 'addInPatient']) {
+    f.context[name] = () => { throw Error('Unexpected today route: ' + name); };
+  }
+  const current = { type_id: 19, active: true, status_id: 18, resources: [{ id: 60 }], description: 'Synthetic visit' };
+  f.context.handleAppointment('appointment_updated', { ...current }, true);
+  f.context.handleAppointment('appointment_updated', { ...current, status_id: 17 }, true);
+  f.context.whichLocation = () => 'Downtown';
+  f.context.handleAppointment('appointment_updated', { ...current }, true);
+  assert.deepEqual(handled, ['room', 'waitlist', 'downtown']);
+});
+
+test('echo and AUS webhooks skip external forwarding and keep same-day room routing', () => {
+  const f = routingFixture(); const rooms = [];
+  f.context.PropertiesService = {
+    getScriptProperties: () => ({ getProperty: () => 'https://tracker.invalid' }),
+  };
+  f.context.observeExternalCall = (_, call) => call();
+  f.context.UrlFetchApp = { fetch() { throw Error('Unexpected tracker request'); } };
+  f.context.moveToRoom = appt => rooms.push(appt.type_id);
+  for (const type of [30, 29, 91]) {
+    const appt = {
+      type_id: type, active: true, status_id: 18, resources: [{ id: 60 }],
+      description: 'Synthetic procedure',
+    };
+    f.context.handleAppointment('appointment_created', { ...appt }, false);
+    f.context.handleAppointment('appointment_updated', { ...appt }, true);
+  }
+  assert.deepEqual(rooms, [30, 29, 91]);
+});
+
+test('animal cursor pages retain filters, are paced, and reject invalid continuations', () => {
   const f = fixture({ reply: r => {
     assert.equal(r.params.get('id'), '{"in":["1","2"]}');
     assert.equal(r.params.get('active'), '1'); assert.equal(r.params.get('page_size'), '200');

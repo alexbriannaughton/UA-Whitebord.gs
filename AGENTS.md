@@ -10,11 +10,21 @@
 - `src/appsscript.json` defines script metadata; keep it in sync with Apps Script when pushing/pulling.
 
 ## Build, Deploy, and Development Commands
-- Install and auth clasp once per machine: `npm install -g @google/clasp` then `clasp login`.
-- Pull the latest script from Apps Script if collaborators edit in the cloud: `clasp pull --root src`.
-- Push local changes to the bound project: `clasp push --root src` (check that triggers and scopes remain correct).
-- Use the Apps Script editor’s “Deploy” to promote versions; mirror any trigger changes in source so `clasp push` stays authoritative.
-- NDA cron triggers: schedule `executeNdaJobDt` and `executeNdaJobCh` as separate time-based triggers, staggered overnight, so each has a full 6-minute window and avoids ezyVet rate pressure.
+- Follow `README.md` -> "Connecting to Apps Script" for owner identity,
+  production/DEV editor links, the saved clasp login, API access and deployment
+  boundaries. Both projects belong to `urbananimal@urbananimal.com`.
+- On this WSL machine `/usr/bin/clasp` is unrelated software. Invoke the Google
+  npm package explicitly; do not replace a working login without verifying it.
+- The tracked `.clasp.json` has no script ID. Choose the target explicitly.
+  Prefer read-only Apps Script API source/deployment inspection; a pull writes
+  local files, and a push replaces all remote source. Use isolated local copies
+  for inspection and confirm the target before any authorized upload.
+- Pushing `main` or `develop` triggers the production or DEV deployment
+  respectively. Connection instructions do not authorize a runtime change.
+- The NDA time-based trigger entrypoint is `runAllNdaJobs`, which fills the
+  `NDAs` sheet for DT, CH, and WC. Check the installed Apps Script triggers
+  before changing their schedule; the former `executeNdaJobDt` and
+  `executeNdaJobCh` functions have been removed.
 
 ## Coding Style & Naming Conventions
 - JavaScript, 2-space indent, prefer `const`/`let` over implicit globals; camelCase for functions/vars; UPPER_SNAKE_CASE for constants.
@@ -37,7 +47,14 @@
 - Link to any tracking issue/task; call out config or trigger updates so deployers can mirror them post-merge.
 
 ## Security & Configuration Tips
-- Secrets are pulled from Secret Manager via script properties (`gcp_id`, `secret_name`, `secret_version`); never commit raw tokens or sheet IDs.
+- The broker credential is pulled from Google Secret Manager using `gcp_id`,
+  `ezyvet_token_broker_secret_name`, and optional
+  `ezyvet_token_broker_secret_version` (defaults to `latest`). Script Properties
+  store only references and the broker URL; never commit raw tokens or sheet IDs.
+- The legacy `secret_name` is deliberately set to
+  `retired_ezyvet_issuer_do_not_use` in DEV and production. This prevents old
+  deployments from issuing independent tokens, including the retained production
+  v25 URL. Do not restore the old credential reference alongside broker consumers.
 - Keep cached tokens isolated in `CacheService` and avoid logging payload contents containing PHI; rotate credentials promptly after incidents.
 - YoLink SpeakerHub playback uses `yolink_uaid` and `yolink_uac_secret` script
   properties. Location-specific device-name properties are

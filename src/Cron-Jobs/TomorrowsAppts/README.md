@@ -1,5 +1,23 @@
 # Next-day appointment builds
 
+Automatic NDA appointment webhook updates are paused after the November 13,
+2026 API burst and lock-contention incident. `handleAppointment` skips future
+appointments. Today's room and waitlist routing remains active. The
+nightly/manual builders and NDA helpers are intentionally retained; the pause
+does not disable the installed overnight trigger. Repair placeholder handling
+and remove provider reads from the NDA
+write lock before restoring webhook routing and validating under degraded data.
+
+The user has also requested parking the overnight builder. Remove the owner's
+time-based `runAllNdaJobs` trigger in production; trigger removal is separate from
+source deployment and must be confirmed in the owning account. Normal webhook
+cache initialization no longer reads or populates NDA date caches, so eviction
+of those six-hour cache entries cannot start background appointment searches.
+NDA helpers are intentionally retained as parked code. The retained manual
+builders still perform real work if explicitly invoked; do not run them while
+NDA is parked. Re-enable decisions must include restoring and validating the
+date-cache contract used by the old NDA webhook helpers.
+
 `runAllNdaJobs` builds DT, CH, and WC on the `NDAs` tab. It first fetches and
 publishes every location's basic appointment list, including patient chart links,
 before starting optional identity, medication, attachment, and visit-history
@@ -75,9 +93,8 @@ empty-section recovery.
 
 Before promotion, run an authorized DEV build and check the sheet, formatting,
 execution duration, stage summary, and live NDA webhook add/change/cancel behavior.
-Synthetic tests do not prove Apps Script service or live-sheet behavior. DEV
-retains the animal v1.1 migration: NDA cursor pages keep their original filters
-and pass through the same pacing, deadline, cache, and scope checks. The separate
-production-based resilience branch retains animal v1. Keep production release
-scopes explicit; this DEV integration includes the parked animal migration. No schedule, Script Property, or
-schema change is required by this implementation.
+Synthetic tests do not prove Apps Script service or live-sheet behavior. Animal
+reads use v1.1 cursor pagination, preserving the original filters and page size
+through the NDA pacing, deadline, cache, and scope checks. NDA routing, trigger,
+and tab remain parked; this transport migration does not re-enable them. No
+schedule, Script Property, or schema change is required by this implementation.
