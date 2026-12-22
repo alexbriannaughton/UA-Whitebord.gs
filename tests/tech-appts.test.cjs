@@ -14,6 +14,12 @@ class Sheet {
   getMaxColumns() { return 20; }
   getRange(row, col, rows = 1, cols = 1) {
     if (typeof row === 'string') {
+      const wholeRow = row.match(/^(\d+):(\d+)$/);
+      if (wholeRow) {
+        const range = new Range(this, Number(wholeRow[1]), 1, Number(wholeRow[2]) - Number(wholeRow[1]) + 1, this.getMaxColumns());
+        range.wholeRow = true;
+        return range;
+      }
       const m = row.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
       const n = s => [...s].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0);
       col = n(m[1]); rows = Number(m[4]) - Number(m[2]) + 1; cols = n(m[3]) - col + 1; row = Number(m[2]);
@@ -48,6 +54,7 @@ class Range {
   setWrap() { return this; }
   clearContent() { this.data().flat().forEach(c => { c.value = ''; c.rich = rich(); }); return this; }
   addDeveloperMetadata(key, value) {
+    if (!this.wholeRow) throw Error('Adding developer metadata to arbitrary ranges is not currently supported');
     assert.equal(this.col, 1); assert.equal(this.cols, this.sheet.getMaxColumns());
     const sheet = this.sheet, row = this.row;
     const metadata = { key, value, getValue() { return this.value; }, getLocation: () => ({ getRow: () => sheet.getRange(row, 1, 1, 20) }),
@@ -81,6 +88,13 @@ function fixture() {
 }
 const appt = (consult = 101, contact = 11, animal = consult, extra = {}) => ({ consult_id: consult, contact_id: contact, animal_id: animal,
   modified_at: consult, active: true, type_id: 19, description: 'Synthetic reason ' + consult, ...extra });
+
+test('row metadata rejects bounded ranges even when they span the current sheet width', () => {
+  const sheet = new Sheet();
+  assert.throws(() => sheet.getRange(6, 1, 1, sheet.getMaxColumns()).addDeveloperMetadata('test', 'value'), /arbitrary ranges/);
+  sheet.getRange('6:6').addDeveloperMetadata('test', 'value');
+  assert.equal(sheet.metadata.length, 1);
+});
 
 test('same-owner pets share a multiline entry and owner link; the first arrival time stays', () => {
   const f = fixture(); f.add(appt()); f.add(appt(102)); f.add(appt(103));

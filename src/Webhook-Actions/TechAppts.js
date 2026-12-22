@@ -165,7 +165,9 @@ function saveTechFamily(sheet, row, state) {
   if (row.metadata.length === 1) row.metadata[0].setValue(value);
   else {
     for (const item of row.metadata) item.remove();
-    sheet.getRange(row.row, 1, 1, sheet.getMaxColumns()).addDeveloperMetadata(
+    // Metadata requires an unbounded whole row, even if a bounded range
+    // happens to span every current column on the sheet.
+    sheet.getRange(`${row.row}:${row.row}`).addDeveloperMetadata(
       TECH_FAMILY_METADATA_KEY, value, SpreadsheetApp.DeveloperMetadataVisibility.PROJECT);
     row.metadata = sheet.createDeveloperMetadataFinder().withKey(TECH_FAMILY_METADATA_KEY).find()
       .filter(item => item.getLocation().getRow()?.getRow() === row.row);

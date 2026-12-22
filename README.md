@@ -24,6 +24,16 @@ The tracked `.clasp.json` contains only `rootDir: "src"`; it deliberately does
 not select a project. Do not infer the target from the current Git branch or
 substitute the spreadsheet ID, deployment ID, or GCP project ID for a script ID.
 
+Cloud Logging uses a separate Google Cloud project for each environment:
+production is `367289367963`, and development is `742981675186`. Both were
+verified against deployment labels on December 22, 2026. For `clasp logs`, use
+an isolated `.clasp.json` with the target `scriptId` and the matching Cloud
+project number as `projectId`; pass its path with `clasp -P <path> logs`.
+Check `script.googleapis.com/deployment_id` on returned entries before
+attributing them to DEV or production. The normal owner login supports Cloud
+Logging reads; the separate Apps Script process-list API requires an OAuth
+scope that the saved login currently lacks.
+
 ### Reuse the existing login and verify access
 
 In WSL, the existing Google clasp credentials are at `~/.clasprc.json`, under
