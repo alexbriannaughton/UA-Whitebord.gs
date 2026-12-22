@@ -32,6 +32,9 @@
 - Log sparingly (`console.log`/`console.error`) and avoid printing client data; clean up debug statements before pushing.
 
 ## Testing & Verification
+- Run `node tests/tech-appts.test.cjs` for tech family grouping, replay,
+  concurrency, manual clearing, and partial-write recovery coverage. See the
+  README's tech-family section for the DEV-only preview entrypoint.
 - Run `node tests/nda-build.test.cjs` for NDA failure, pagination, and concurrent
   sheet-update coverage; run `node tests/token-broker.test.cjs` for shared-token
   regressions. These use synthetic services and do not write to live sheets.

@@ -158,3 +158,55 @@ shared token; 401 recovery sends the exact rejected token. Whiteboard never
 issues OAuth tokens independently. See the owning backend's
 `supabase/functions/ezyvet-token-broker/README.md` for cutover and recovery.
 Local adapter checks: `node --test tests/token-broker.test.cjs`.
+
+## Tech column family entries
+
+CH and WC tech entries group pets by the appointment's ezyVet contact ID. Each
+pet's name, species and reason appears on a separate line in the same cell; the
+whole cell links to the owner's contact record. The first arrival time stays in
+place. Staff clear a family as one entry using the existing sheet workflow.
+Clearing the patient cell retires its group, even if the old time or hidden
+metadata remains; an entry with other staff notes is not treated as an empty row.
+
+`Webhook-Actions/TechAppts.js` keeps owner/consult IDs in project-visible row
+developer metadata. Names never establish family membership. A verified replay
+makes no provider request or cell write. A new pet requires only its own animal
+lookup, which runs before the short sheet-write lock. Rows are read again under
+the lock before appending, preserving other arrivals and current staff text.
+Metadata records a recoverable write intent so a transient cell/format/metadata
+failure can be retried without silently dropping or duplicating a pet. Orange
+TNT/AGE priority remains visible; other mixed appointment colors use standard
+grey. Patient names and descriptions are not stored in the metadata or logs.
+
+Old single-visit entries are adopted when an event for that same consult supplies
+its owner ID. Untracked legacy entries are not searched through ezyVet or merged
+by name, and separate pre-existing rows are not automatically consolidated.
+Clearing those entries normally gives subsequent arrivals the new grouping.
+NDA remains parked; family grouping does not invoke its builders or callbacks.
+
+### DEV preview and checks
+
+Run `previewTechFamilyOnDev` in the development Apps Script editor. It adds
+synthetic Demo Luna and Demo Milo entries for one family in each CH/WC tech
+column, then replays Milo's event. Each location should have one family entry
+with two lines. It makes no ezyVet calls. The demo contact URLs are synthetic
+and do not represent real patients. The script-ID guard rejects the preview and
+synthetic animal overrides in production.
+
+Clear a demo entry as staff would clear a room, then rerun the preview to verify
+that it starts fresh. Other DEV entries are preserved. If the tech column is
+full, clear an appropriate DEV test entry first; the preview never overwrites an
+unrelated occupied entry. Preview output reports created/appended/duplicate/full
+outcomes with location/row counts, without patient information.
+
+```sh
+node tests/tech-appts.test.cjs
+node tests/token-broker.test.cjs
+node tests/nda-build.test.cjs
+```
+
+The local tests use synthetic services. Before production promotion, validate
+actual DEV layout/wrapping, contact links with a real test family, repeat
+notifications, manual clearing, and CH/WC location isolation. Source upload and
+version deployment are separate operations; production promotion remains a
+separate user decision.
