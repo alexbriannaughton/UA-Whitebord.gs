@@ -181,7 +181,9 @@ function techFamilyDigest(text, url) {
 
 function techFamilyColor(typeId) {
   if (Number(typeId) === EZYVET_AGE_TNT_APPT_TYPE_ID) return 'orange';
-  return TYPE_ID_TO_CATEGORY.get(Number(typeId))?.color || STANDARD_GREY;
+  // Match Sheets' getBackgrounds() output before comparing family colors.
+  const color = TYPE_ID_TO_CATEGORY.get(Number(typeId))?.color || STANDARD_GREY;
+  return color === 'yellow' ? '#ffff00' : color.toLowerCase();
 }
 
 // Run in the DEV editor to exercise real sheet writes with synthetic pets.

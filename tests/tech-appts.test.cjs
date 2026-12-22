@@ -49,7 +49,8 @@ class Range {
   }
   setBackground(color) {
     if (this.sheet.failColorOnce) { this.sheet.failColorOnce = false; throw Error('Synthetic color failure'); }
-    this.data().flat().forEach(c => { c.color = color; }); return this;
+    const normalized = ({ orange: '#ffa500', yellow: '#ffff00' })[color] || color.toLowerCase();
+    this.data().flat().forEach(c => { c.color = normalized; }); return this;
   }
   setWrap() { return this; }
   clearContent() { this.data().flat().forEach(c => { c.value = ''; c.rich = rich(); }); return this; }
@@ -108,6 +109,21 @@ test('different owners with identical patient names and reasons never merge', ()
   const f = fixture(); f.context.getAnimalInfo = () => ['Same Name', 'K9'];
   f.add(appt(101, 11, 1, { description: 'Same reason' })); f.add(appt(102, 22, 2, { description: 'Same reason' }));
   assert.equal(f.rows().length, 2);
+});
+
+test('same-type families retain green or yellow after Sheets normalizes color strings', () => {
+  for (const [type, expected] of [[19, '#90ee90'], [124, '#ffff00']]) {
+    const f = fixture();
+    f.add(appt(101, 11, 101, { type_id: type }));
+    f.add(appt(102, 11, 102, { type_id: type }));
+    assert.equal(f.sheets.CH.getRange(6, 11).getBackgrounds()[0][0], expected);
+  }
+});
+
+test('different appointment colors still use gray for a shared family', () => {
+  const f = fixture();
+  f.add(appt()); f.add(appt(102, 11, 102, { type_id: 124 }));
+  assert.equal(f.sheets.CH.getRange(6, 11).getBackgrounds()[0][0], '#f3f3f3');
 });
 
 test('replaying every family member performs no new provider calls or cell writes', () => {
@@ -179,14 +195,14 @@ test('a family can append when there is no empty row, while an unrelated owner c
 
 test('orange TNT/AGE priority remains visible when another family member is added', () => {
   const f = fixture(); const type = vm.runInContext('EZYVET_AGE_TNT_APPT_TYPE_ID', f.context);
-  f.add(appt(101, 11, 101, { type_id: type })); f.add(appt(102)); assert.equal(f.sheets.CH.getRange(6, 11).getBackgrounds()[0][0], 'orange');
+  f.add(appt(101, 11, 101, { type_id: type })); f.add(appt(102)); assert.equal(f.sheets.CH.getRange(6, 11).getBackgrounds()[0][0], '#ffa500');
 });
 
 test('a failed orange priority write is repaired on replay without duplicating the patient', () => {
   const f = fixture(); f.add(appt()); const type = vm.runInContext('EZYVET_AGE_TNT_APPT_TYPE_ID', f.context);
   const second = appt(102, 11, 102, { type_id: type }); f.sheets.CH.failColorOnce = true;
   assert.throws(() => f.add(second), /color failure/); f.add(second);
-  assert.equal(f.rows()[0][1].split('\n').length, 2); assert.equal(f.sheets.CH.getRange(6, 11).getBackgrounds()[0][0], 'orange');
+  assert.equal(f.rows()[0][1].split('\n').length, 2); assert.equal(f.sheets.CH.getRange(6, 11).getBackgrounds()[0][0], '#ffa500');
 });
 
 test('invalid or missing identities fail before any sheet mutation', () => {
