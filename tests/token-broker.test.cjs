@@ -80,14 +80,14 @@ function roomFixture({brokerDown=false,stale=false}={}) {
  `+fs.readFileSync(path.join(__dirname,'../src/Helpers/Fetch.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'../src/Webhook-Actions/MoveToRoom.js'),'utf8')+`
    getRoomColor=()=> 'synthetic';convertEpochToUserTimezone=()=> 'test time';
    simpleTextToRichText=x=>x;makeLink=x=>x;techText=()=>'';
-   deleteFromWaitlist=()=>{};playRoomPopulatedSound=()=>{};
+   deleteFromWaitlist=()=>{};playRoomPopulatedSound=()=>{throw Error('Parked YoLink playback reached');};
    function replayRoom(){
      const [name,species,last]=getAnimalInfoAndLastName(7,8);
      const range={offset(){return this;},setBackground(){},setRichTextValues(rows){
        if(!rows[1][0].includes('Synthetic Pet'))throw Error('wrong animal');recordRoomWrite();
      }};
      populateEmptyRoom({modified_at:1,consult_id:9,description:'Fixture',type_id:1,status_id:18},
-       range,name+' '+last,name,'CH',Array(8).fill(''),false);
+       range,name+' '+last,'CH',Array(8).fill(''),false);
    }
  `,f.context);
  return {...f,get ezyvetCalls(){return calls;},get writes(){return writes;},auth,urls};

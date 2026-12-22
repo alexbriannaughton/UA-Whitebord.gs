@@ -22,7 +22,7 @@ function moveToRoom(appointment, uaLocSheetName, locationToRoomCoordsMap) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(uaLocSheetName);
 
   const fullRoomRange = sheet.getRange(roomCoords);
-  const [roomRange, incomingAnimalText, allRoomVals, animalName] =
+  const [roomRange, incomingAnimalText, allRoomVals] =
     parseTheRoom(
       sheet,
       appointment,
@@ -36,7 +36,6 @@ function moveToRoom(appointment, uaLocSheetName, locationToRoomCoordsMap) {
     appointment,
     roomRange,
     incomingAnimalText,
-    animalName,
     uaLocSheetName,
     allRoomVals,
     isWCSxRoom
@@ -50,7 +49,6 @@ function populateEmptyRoom(
   appointment,
   roomRange,
   incomingAnimalText,
-  animalName,
   uaLocSheetName,
   allRoomVals,
   isWCSxRoom
@@ -84,11 +82,8 @@ function populateEmptyRoom(
 
   // delete from the waitlist
   deleteFromWaitlist(uaLocSheetName, appointment.consult_id);
-  playRoomPopulatedSound(
-    uaLocSheetName,
-    appointment.status_id,
-    animalName
-  );
+
+  // YoLink room announcements are parked; room updates make no sound requests.
 
   return;
 }
@@ -97,11 +92,10 @@ function populateEmptyRoom(
 // grabs the range for the room
 // checks if the room is occupied
 // checks if we are handling a multiple pet room and, if so, handles it
-// if parseTheRoom() finds that this is a normal, empty room, it will return 4 things:
+// if parseTheRoom() finds that this is a normal, empty room, it will return 3 things:
 // 1 - the range for the room (range object)
 // 2 - the incoming patient name text (string)
 // 3 - all values in the selected room column (array)
-// 4 - the animal's ezyVet first name (string)
 // if this is not a normal, empty room, parseTheRoom() will return undefined
 function parseTheRoom(
   sheet,
@@ -135,7 +129,7 @@ function parseTheRoom(
 
   // return normal empty room stuff
   if (roomIsOkToPopulateWithData(roomValues, uaLocSheetName)) {
-    return [roomRange, incomingAnimalText, allRoomVals, animalName];
+    return [roomRange, incomingAnimalText, allRoomVals];
   }
 
   // another check to see if incoming appointment is already in the room, as multiple pet room will not carry the consult id

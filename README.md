@@ -148,16 +148,14 @@ project once their recovery path is verified. See the
 [Google clasp documentation](https://github.com/google/clasp/tree/v3.4.1)
 for command details.
 
-Successfully populating a previously empty room can announce the animal's
-ezyVet first name and destination space on a location-specific YoLink
-SpeakerHub. Adding another pet to an occupied multiple-pet room does not play a
-sound. Apps Script authenticates directly with the YoLink Cloud API; credentials
-and location-to-device-name mappings are kept in Script Properties, and sound
-delivery is best-effort so it cannot interrupt whiteboard updates.
-
-As of 2026-07-14, CH announcement playback is configured and validated at
-volume 1. DT and WC destination mappings are implemented, but those locations
-do not have SpeakerHubs configured and therefore remain silent.
+YoLink room announcements are parked: the speakers are unused, with no
+near-term plans to use them. Room updates no longer call the YoLink API.
+`Helpers/YoLinkSpeakerHub.js` and its manual test entrypoints are retained for
+possible future reuse; they must be run only during an explicitly authorized
+speaker test. Historical CH Script Properties may still be configured, but
+those properties alone do not enable automatic playback. DT and WC mappings
+also remain parked. Re-enabling announcements requires restoring the room
+callback and separately validating the intended location's device.
 
 The ezyVet token adapter now retrieves a shared credential from the authenticated
 Supabase token broker. Configure Script Properties `ezyvet_token_broker_url` and

@@ -59,11 +59,14 @@
   deployments from issuing independent tokens, including the retained production
   v25 URL. Do not restore the old credential reference alongside broker consumers.
 - Keep cached tokens isolated in `CacheService` and avoid logging payload contents containing PHI; rotate credentials promptly after incidents.
-- YoLink SpeakerHub playback uses `yolink_uaid` and `yolink_uac_secret` script
+- YoLink is unused and intentionally parked, with no near-term plans to enable
+  it. Live room updates must not call the retained helper. Manual speaker tests
+  require explicit authorization; keep the helper for possible future reuse.
+  YoLink SpeakerHub playback uses `yolink_uaid` and `yolink_uac_secret` script
   properties. Location-specific device-name properties are
   `yolink_speakerhub_ch_name`, `yolink_speakerhub_dt_name`, and
   `yolink_speakerhub_wc_name`; a location without a configured name remains
-  silent. Currently only CH has a configured and validated device; DT and WC
+  silent. CH has historical device configuration; DT and WC
   have mappings in code but no devices. Playback announces the animal's ezyVet
   first name and mapped destination space, so never log playback payloads or add
   client identifiers or appointment descriptions. Playback failures must never
