@@ -105,18 +105,17 @@ alone is not a reliable way to discover these bound projects.
 
 ### Google clasp CLI and source inspection
 
-On this WSL machine, `/usr/bin/clasp` is the unrelated Potassco solver. Invoke
-the Google npm package explicitly. Local CLI help was checked with 3.4.1; the
+In the usual WSL shell, `clasp` resolves to Google's npm CLI through nvm.
+If login renewal is needed, run `clasp login` and choose
+`urbananimal@urbananimal.com`. Check `type -a clasp` if a different shell
+resolves to the unrelated Potassco solver at `/usr/bin/clasp`.
+For scripted inspection, select the Google npm package explicitly. The
 existing GitHub workflow remains pinned to 3.3.0.
 
 ```sh
 npx --yes @google/clasp@3.4.1 --version
 npx --yes @google/clasp@3.4.1 list-deployments 1S61OMclYE-SxPjUNMzAlHizRxkJo-1H0jGmZwPk0LXtiGuIsJFRUGQyG
 ```
-
-Only if login renewal is needed, run
-`npx --yes @google/clasp@3.4.1 login --no-localhost` and choose
-`urbananimal@urbananimal.com`. Do not log out a working account to inspect it.
 
 For source inspection, prefer the authenticated
 [`projects.getContent`](https://developers.google.com/apps-script/api/reference/rest/v1/projects/getContent)
