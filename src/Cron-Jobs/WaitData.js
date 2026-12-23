@@ -35,10 +35,19 @@ function getWaitValsForLocation(uaLocSheetName, numOfRoomsInUse, sheets, desired
         soft_cap,
         hard_cap,
         dvms_on_floor: Number(waitlistVals[1][0]) || 0,
-        wait_time: Number(waitlistVals[2][0]) || 0,
+        wait_time: getWaitEstimateMinutes(waitlistVals[2][0]),
         pts_waiting: waitlistVals[0][0],
         rooms_in_use: numOfRoomsInUse[uaLocSheetName],
     };
+}
+
+function getWaitEstimateMinutes(value) {
+    // The Whiteboard displays a range, while waitlogs store one numeric estimate.
+    const range = String(value).match(/^\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*$/);
+    if (range) {
+        return (Number(range[1]) + Number(range[2])) / 2;
+    }
+    return Number(value) || 0;
 }
 
 function checkForCap(capText) {
